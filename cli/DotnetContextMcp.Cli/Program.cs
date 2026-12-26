@@ -1,11 +1,8 @@
 using System.CommandLine;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using Microsoft.Build.Locator;
 using DotnetContextMcp.Cli.Analysis;
 using DotnetContextMcp.Cli.Plugins;
-
-MSBuildLocator.RegisterDefaults();
 
 var jsonOptions = new JsonSerializerOptions
 {
@@ -14,7 +11,7 @@ var jsonOptions = new JsonSerializerOptions
     DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull
 };
 
-var solutionArg = new Argument<string>("solution", "Path to .sln file");
+var solutionArg = new Argument<string>("solution", "Path to .sln or .slnx file");
 
 var listDbContextsCommand = new Command("list-dbcontexts", "List EF Core DbContext classes in a solution");
 listDbContextsCommand.AddArgument(solutionArg);
@@ -72,7 +69,7 @@ listDbContextsCommand.SetHandler(async (string solutionPath) =>
 }, solutionArg);
 
 var listEntitiesCommand = new Command("list-entities", "List EF Core entity types in a solution");
-var solutionArgForEntities = new Argument<string>("solution", "Path to .sln file");
+var solutionArgForEntities = new Argument<string>("solution", "Path to .sln or .slnx file");
 var dbContextOption = new Option<string?>("--dbcontext", "Filter to a specific DbContext by name");
 listEntitiesCommand.AddArgument(solutionArgForEntities);
 listEntitiesCommand.AddOption(dbContextOption);
@@ -147,7 +144,7 @@ listEntitiesCommand.SetHandler(async (string solutionPath, string? dbContextName
 }, solutionArgForEntities, dbContextOption);
 
 var listMigrationsCommand = new Command("list-migrations", "List EF Core migrations in a solution");
-var solutionArgForMigrations = new Argument<string>("solution", "Path to .sln file");
+var solutionArgForMigrations = new Argument<string>("solution", "Path to .sln or .slnx file");
 var dbContextOptionForMigrations = new Option<string?>("--dbcontext", "Filter to a specific DbContext by name");
 listMigrationsCommand.AddArgument(solutionArgForMigrations);
 listMigrationsCommand.AddOption(dbContextOptionForMigrations);
@@ -235,7 +232,7 @@ listMigrationsCommand.SetHandler(async (string solutionPath, string? dbContextNa
 }, solutionArgForMigrations, dbContextOptionForMigrations);
 
 var analyzeMigrationCommand = new Command("analyze-migration", "Analyze Up/Down operations in a specific EF Core migration");
-var solutionArgForAnalyze = new Argument<string>("solution", "Path to .sln file");
+var solutionArgForAnalyze = new Argument<string>("solution", "Path to .sln or .slnx file");
 var migrationIdArg = new Argument<string>("migrationId", "Migration ID (e.g. 20260627141537_InitialCreate)");
 analyzeMigrationCommand.AddArgument(solutionArgForAnalyze);
 analyzeMigrationCommand.AddArgument(migrationIdArg);
@@ -305,7 +302,7 @@ analyzeMigrationCommand.SetHandler(async (string solutionPath, string migrationI
 
 
 var listRelationshipsCommand = new Command("list-relationships", "List EF Core entity relationships (navigation properties, foreign keys) in a solution");
-var solutionArgForRelationships = new Argument<string>("solution", "Path to .sln file");
+var solutionArgForRelationships = new Argument<string>("solution", "Path to .sln or .slnx file");
 var dbContextArgForRelationships = new Argument<string>("dbcontext", "DbContext name to analyze relationships for");
 var entityOptionForRelationships = new Option<string?>("--entity", "Filter to a specific entity by name");
 listRelationshipsCommand.AddArgument(solutionArgForRelationships);
@@ -389,7 +386,7 @@ listRelationshipsCommand.SetHandler(async (string solutionPath, string dbContext
 }, solutionArgForRelationships, dbContextArgForRelationships, entityOptionForRelationships);
 
 var findDbContextDependenciesCommand = new Command("find-dbcontext-dependencies", "Find DI registrations of EF Core DbContexts (AddDbContext, AddDbContextPool, AddDbContextFactory) in a solution");
-var solutionArgForDbContextDependencies = new Argument<string>("solution", "Path to .sln file");
+var solutionArgForDbContextDependencies = new Argument<string>("solution", "Path to .sln or .slnx file");
 findDbContextDependenciesCommand.AddArgument(solutionArgForDbContextDependencies);
 findDbContextDependenciesCommand.SetHandler(async (string solutionPath) =>
 {
@@ -443,7 +440,7 @@ findDbContextDependenciesCommand.SetHandler(async (string solutionPath) =>
 }, solutionArgForDbContextDependencies);
 
 var analyzeSolutionHealthCommand = new Command("analyze-solution-health", "Aggregate DbContext/entity/migration/relationship/registration data into a solution health report");
-var solutionArgForHealth = new Argument<string>("solution", "Path to .sln file");
+var solutionArgForHealth = new Argument<string>("solution", "Path to .sln or .slnx file");
 var includeCustomOption = new Option<bool>("--include-custom", "Include custom analyzer plugin results in the health report");
 analyzeSolutionHealthCommand.AddArgument(solutionArgForHealth);
 analyzeSolutionHealthCommand.AddOption(includeCustomOption);
@@ -496,7 +493,7 @@ analyzeSolutionHealthCommand.SetHandler(async (string solutionPath, bool include
 }, solutionArgForHealth, includeCustomOption);
 
 var pluginListCommand = new Command("plugin-list", "Discover and load custom analyzer plugin JSON files for a solution");
-var solutionArgForPluginList = new Argument<string>("solution", "Path to .sln file");
+var solutionArgForPluginList = new Argument<string>("solution", "Path to .sln or .slnx file");
 pluginListCommand.AddArgument(solutionArgForPluginList);
 pluginListCommand.SetHandler((string solutionPath) =>
 {
@@ -581,7 +578,7 @@ pluginListCommand.SetHandler((string solutionPath) =>
 }, solutionArgForPluginList);
 
 var runCustomAnalyzersCommand = new Command("run-custom-analyzers", "Discover, load, and execute custom analyzer plugin rules against a solution");
-var solutionArgForCustomAnalyzers = new Argument<string>("solution", "Path to .sln file");
+var solutionArgForCustomAnalyzers = new Argument<string>("solution", "Path to .sln or .slnx file");
 runCustomAnalyzersCommand.AddArgument(solutionArgForCustomAnalyzers);
 runCustomAnalyzersCommand.SetHandler(async (string solutionPath) =>
 {
@@ -644,7 +641,7 @@ runCustomAnalyzersCommand.SetHandler(async (string solutionPath) =>
     }
 }, solutionArgForCustomAnalyzers);
 
-var analyzeMigrationSafetyCommand = new Command("analyze-migration-safety", "Run EF Core migration safety analyzers (EFMS001-009) against a single migration file");
+var analyzeMigrationSafetyCommand = new Command("analyze-migration-safety", "Run EF Core migration safety analyzers (EFMS001-012) against a single migration file");
 var migrationFileOption = new Option<string>("--migration-file", "Path to the migration .cs file to analyze") { IsRequired = true };
 var includeWarningsOption = new Option<bool>("--include-warnings", () => true, "Include warning-severity issues in the output");
 var includeInfoOption = new Option<bool>("--include-info", () => false, "Include info-severity issues in the output");
@@ -708,8 +705,8 @@ analyzeMigrationSafetyCommand.SetHandler(async (string migrationFile, bool inclu
     }
 }, migrationFileOption, includeWarningsOption, includeInfoOption);
 
-var getSolutionSafetyReportCommand = new Command("get-solution-safety-report", "Aggregate EF Core migration safety analysis (EFMS001-009) across every migration in a solution");
-var solutionPathOptionForSafety = new Option<string>("--solution-path", "Path to .sln file") { IsRequired = true };
+var getSolutionSafetyReportCommand = new Command("get-solution-safety-report", "Aggregate EF Core migration safety analysis (EFMS001-012) across every migration in a solution");
+var solutionPathOptionForSafety = new Option<string>("--solution-path", "Path to .sln or .slnx file") { IsRequired = true };
 getSolutionSafetyReportCommand.AddOption(solutionPathOptionForSafety);
 getSolutionSafetyReportCommand.SetHandler(async (string solutionPath) =>
 {

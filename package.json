@@ -46,7 +46,7 @@
     "postinstall": "node scripts/download-binary.js",
     "start": "node build/index.js",
     "dev": "tsc && node build/index.js",
-    "test": "npm run build && node --test test/http-transport.test.mjs",
+    "test": "npm run build && node --test test/http-transport.test.mjs test/cli.test.mjs",
     "prepublishOnly": "npm run build"
   },
   "engines": {
@@ -57,7 +57,6 @@
     "zod": "^4.4.3"
   },
   "devDependencies": {
-    "@modelcontextprotocol/inspector": "^0.22.0",
     "@types/node": "^26.0.1",
     "typescript": "^6.0.3"
   }

@@ -6,9 +6,9 @@
 [![GitHub Release](https://img.shields.io/github/v/release/sayinbrahim/dotnet-context-mcp)](https://github.com/sayinbrahim/dotnet-context-mcp/releases)
 [![Release](https://github.com/sayinbrahim/dotnet-context-mcp/actions/workflows/release.yml/badge.svg)](https://github.com/sayinbrahim/dotnet-context-mcp/actions/workflows/release.yml)
 
-A solution-aware MCP server for .NET — nine Roslyn-powered tools that give Claude Code structured, symbol-level access to your DbContexts, entities, migrations, relationships, DI registrations, aggregate health analysis, and custom JSON-defined analyzer rules. Published on npm.
+A solution-aware MCP server for .NET — eleven Roslyn-powered tools that give Claude Code structured, symbol-level access to your DbContexts, entities, migrations, relationships, DI registrations, aggregate health analysis, and custom JSON-defined analyzer rules. Published on npm.
 
-> **Status**: v0.2.0 published to npm. 9 tools live. Looking for early adopters and real-world feedback from teams running multi-context EF Core projects. Issues and PRs welcome.
+> **Status**: v0.3.1 is the stable npm release; v0.4.0 is in alpha. 11 tools. Looking for early adopters and real-world feedback from teams running multi-context EF Core projects. Issues and PRs welcome.
 
 ## What it does
 
@@ -69,6 +69,8 @@ Your .NET solution (DbContexts, entities, migrations)
 | `find_relationships` | Entity relationships: navigation properties, foreign keys, cardinality (OneToMany, ManyToOne, OneToOne, ManyToMany) |
 | `find_dbcontext_dependencies` | Analyze DbContext dependency injection registrations across the solution: registration method (AddDbContext, AddDbContextPool, AddDbContextFactory), provider (SqlServer, Npgsql, Sqlite, etc.), connection string source, lifetime, and location (file + line). |
 | `analyze_solution_health` | Comprehensive EF Core health report for the solution. Composes all other analyzers into an aggregate view: DbContext + entity + migration + registration + relationship counts. Detects 5 issue categories (multi-context registration, hardcoded connection strings, unregistered DbContexts, missing migrations, many-to-many complexity). Returns health score (0-100), grade (A-F), and actionable recommendations. |
+| `analyze_migration_safety` | Checks one migration file against 12 rules (EFMS001-EFMS012): dropped columns and tables, destructive raw SQL, missing defaults, truncation, empty `Down()`, and more. |
+| `get_solution_safety_report` | Runs the same rules across every migration in the solution and returns a safety score (0-100), a grade (A-F), and the top issues per DbContext. |
 | `run_custom_analyzers` | Discovers and runs custom JSON-defined analyzer rules from `.dotnet-context-mcp/plugins/*.json` or referenced from `dotnet-context-mcp.config.json`. Supports 3 rule types: name-regex, entity-count, operation-forbidden. Returns issues with severity, message, and affected items. |
 
 ## Custom Analyzer Plugins (v0.2.0)
@@ -125,7 +127,7 @@ See full plugin documentation in the [docs site (coming soon)]().
 | macOS x64 (Intel) | `osx-x64` | Binary built, untested in production |
 | macOS ARM64 (Apple Silicon) | `osx-arm64` | Binary built, untested in production |
 
-**Current limitation:** `Microsoft.Build.Locator` requires a .NET 8 SDK to be installed on the target machine to locate MSBuild. Truly hermetic operation (no SDK required) is deferred to a future phase.
+**Current limitation:** loading a solution needs a .NET SDK that can build it on the same machine. `analyze_migration_safety` reads a single file and does not load the solution.
 
 ## Installation
 
@@ -169,7 +171,7 @@ Pre-built binaries are automatically downloaded for:
 
 - Node.js 18+
 - Claude Code 2.x
-- .NET 8 SDK installed on your machine (required for Roslyn's MSBuildLocator)
+- A .NET SDK that can build your solution
 - `tar` command (built-in on macOS/Linux; available on Windows 10+)
 
 ### From source (developers)
@@ -240,9 +242,7 @@ curl -X POST http://localhost:3000/mcp \
   }'
 ```
 
-**Architecture**: the transport is stateless — no session ID is issued or tracked. Because the SDK forbids reusing a stateless transport instance across requests, a fresh `WebStandardStreamableHTTPServerTransport` is created and connected to the shared `McpServer` instance for each incoming request, then disconnected once the response is written. Tool definitions live in exactly one place (`src/index.ts`); only the per-request transport object is throwaway.
-
-**Known limitation**: because the same `McpServer` instance is (re)connected per request, two requests arriving concurrently can race — the second may see `"Already connected to a transport"` if it arrives before the first request's transport has disconnected. This is safe for local, single-client development and testing but is not safe for concurrent production traffic. A hosted deployment will need a transport/session pool (one `McpServer`+transport pair per in-flight request, or an equivalent) before this can serve real concurrent load — tracked as follow-up work, not solved here.
+**Architecture**: the transport is stateless — no session ID is issued or tracked. Each request gets its own `McpServer` and transport, so concurrent requests are independent. Tool definitions live in exactly one place (`src/index.ts`).
 
 ### Authentication (optional)
 
@@ -290,8 +290,7 @@ The image is glibc-based (`node:22-slim`) because the bundled .NET CLI is a self
 ## Known limitations
 
 - **Cold start**: First call takes 3–4 seconds (self-contained binary warm-up). Previously 15–20s with `dotnet run`.
-- **.NET SDK required**: `MSBuildLocator` must find a .NET 8 SDK on the target machine. Hermetic operation is a future phase.
-- **.NET 10 .slnx format**: MSBuildWorkspace requires classic `.sln`. `.slnx` (.NET 10 XML format) is not yet supported.
+- **.NET SDK required**: tools that load a solution need a .NET SDK that can build it.
 - **Non-ASCII paths**: Solution paths with non-ASCII characters may fail. Use ASCII-only paths for now.
 
 ## Roadmap

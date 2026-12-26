@@ -62,3 +62,17 @@ test("the server keeps answering after a cancelled batch", async () => {
   assert.equal(res.status, 200);
   assert.match(await res.text(), /still alive/);
 });
+
+test("concurrent requests are all answered", async () => {
+  const bodies = await Promise.all(
+    Array.from({ length: 20 }, async (_, i) => {
+      const res = await post(echo(i, `message-${i}`));
+      assert.equal(res.status, 200);
+      return res.json();
+    })
+  );
+  bodies.forEach((body, i) => {
+    assert.equal(body.id, i);
+    assert.match(body.result.content[0].text, new RegExp(`message-${i}$`));
+  });
+});

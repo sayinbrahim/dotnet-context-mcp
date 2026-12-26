@@ -2,7 +2,16 @@
 
 ## Unreleased
 
+### Added
+- **`.slnx` solutions** now load, alongside `.sln`.
+- **Three migration safety rules**, all errors: EFMS010 (`DropColumn`), EFMS011 (`DropTable`), and EFMS012 (raw SQL with `DROP`, `TRUNCATE`, or `DELETE` without `WHERE`). Migrations that drop data used to pass without a warning, so **safety scores will go down** for solutions that contain them.
+
+### Changed
+- The CLI targets .NET 10 and Roslyn 5.13, and no longer uses `Microsoft.Build.Locator`. This also removes the vulnerable transitive NuGet packages.
+- Updated npm dependencies with known vulnerabilities.
+
 ### Fixed
+- **Concurrent HTTP requests** no longer fail with HTTP 500; each request gets its own server instance.
 - **HTTP transport lock-up**: a JSON-RPC batch containing a call and its own `notifications/cancelled` was never answered and made every later request fail with HTTP 500 until restart. Cancellations are now ignored over HTTP and the call is answered normally.
 
 ## v0.4.0-alpha.4 (2026-09-06)

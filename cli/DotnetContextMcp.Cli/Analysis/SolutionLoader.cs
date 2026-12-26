@@ -15,8 +15,8 @@ public sealed class SolutionLoader : IDisposable
     public static async Task<(SolutionLoader Loader, Solution Solution)> LoadAsync(string solutionPath)
     {
         var workspace = MSBuildWorkspace.Create();
-        workspace.WorkspaceFailed += (_, args) =>
-            Console.Error.WriteLine($"[workspace] {args.Diagnostic.Kind}: {args.Diagnostic.Message}");
+        workspace.RegisterWorkspaceFailedHandler(args =>
+            Console.Error.WriteLine($"[workspace] {args.Diagnostic.Kind}: {args.Diagnostic.Message}"));
 
         Console.Error.WriteLine($"[info] Loading solution: {solutionPath}");
         var solution = await workspace.OpenSolutionAsync(solutionPath);
