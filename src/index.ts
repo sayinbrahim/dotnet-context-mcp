@@ -448,7 +448,7 @@ function createMcpServer(): McpServer {
     {
       title: "Analyze Migration Safety",
       description:
-        "Runs EF Core migration safety rules EFMS001-EFMS014 (including dropped columns/tables, destructive raw SQL, and index builds, constraints or renames that block or break a live database) against a single migration file. Returns issues with severity (error/warning/info), line numbers, recommended fixes, and EFMS codes. Use before running `dotnet ef database update` to catch data-loss and consistency problems that generic AI code review misses. Line numbers only, no column positions.",
+        "Runs EF Core migration safety rules EFMS001-EFMS015 (including dropped columns/tables, destructive raw SQL, and index builds, constraints or renames that block or break a live database, and migrations created on parallel branches) against a single migration file. Returns issues with severity (error/warning/info), line numbers, recommended fixes, and EFMS codes. Use before running `dotnet ef database update` to catch data-loss and consistency problems that generic AI code review misses. Line numbers only, no column positions.",
       inputSchema: z.object({
         migrationFile: z.string().describe("Absolute path to the Migration .cs file"),
         includeWarnings: z.boolean().default(true).describe("Include Warning-severity issues (default: true)"),
@@ -476,7 +476,7 @@ function createMcpServer(): McpServer {
     {
       title: "Get Solution Safety Report",
       description:
-        "Runs EF Core migration safety rules EFMS001-EFMS014 across every migration in a .NET solution. Returns an aggregate report with safety score (0-100), grade (A-F), and top issues per DbContext. Use for pre-deployment audits, onboarding to a new codebase, or benchmarking migration health over time.",
+        "Runs EF Core migration safety rules EFMS001-EFMS015 across every migration in a .NET solution. Returns an aggregate report with safety score (0-100), grade (A-F), and top issues per DbContext. Use for pre-deployment audits, onboarding to a new codebase, or benchmarking migration health over time.",
       inputSchema: z.object({
         solutionPath: z.string().describe("Absolute path to the .sln or .slnx file"),
       }),

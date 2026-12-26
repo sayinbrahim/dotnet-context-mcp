@@ -37,6 +37,7 @@ public static class MigrationSafetyAnalyzer
         ["DestructiveSql"] = "EFMS012",
         ["BlockingIndex"] = "EFMS013",
         ["BlockingConstraint"] = "EFMS014",
+        ["DivergedMigration"] = "EFMS015",
     };
 
     public static readonly IReadOnlyList<IMigrationAnalyzer> AllAnalyzers = new IMigrationAnalyzer[]
@@ -51,16 +52,18 @@ public static class MigrationSafetyAnalyzer
         new PotentiallyLossyTypeConversionAnalyzer(),
         new DestructiveOperationAnalyzer(),
         new DowntimeAnalyzer(),
+        new MigrationChainAnalyzer(),
     };
 
+    /// <param name="checkNext">Also compare with the following migration. Leave it off when analyzing them all, or each problem is reported twice.</param>
     public static List<SafetyIssueOutput> Analyze(
-        string sourceText, string filePath, bool includeWarnings, bool includeInfo)
+        string sourceText, string filePath, bool includeWarnings, bool includeInfo, bool checkNext = false)
     {
         var tree = CSharpSyntaxTree.ParseText(sourceText, path: filePath);
         var root = tree.GetRoot();
 
         var issues = new List<SafetyIssueOutput>();
-        foreach (var analyzer in AllAnalyzers)
+        foreach (var analyzer in checkNext ? AllAnalyzers.Append(new MigrationChainAnalyzer(next: true)) : AllAnalyzers)
         {
             foreach (var issue in analyzer.Analyze(root, filePath))
             {

@@ -5,6 +5,8 @@
 ### Added
 - **Two downtime rules**, both warnings: EFMS013 (an index build that blocks writes) and EFMS014 (a constraint that checks every row under a lock). They cover EF Core calls and raw SQL, and skip tables the same migration creates. SQLite is exempt from both, and MySQL from EFMS013.
 
+- **EFMS015, migrations created on parallel branches.** Git merges them without a conflict, but the newer one's recorded model misses the other branch's changes. It is an error when an SQLite table rebuild would delete the missing columns and their data, and otherwise a warning. Needs the `.Designer.cs` files and the model snapshot next to the migration.
+
 ### Changed
 - **EFMS006 now warns** about renamed columns and tables, which break code still using the old name, and also finds them in raw SQL. It was informational, so it was hidden by default. Renamed indexes and sequences stay informational.
 - Safety scores go down for solutions with these operations.
