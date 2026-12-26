@@ -1,6 +1,7 @@
 import { createServer, IncomingMessage, ServerResponse } from "node:http";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
+import { CancelledNotificationSchema } from "@modelcontextprotocol/sdk/types.js";
 
 function readRawBody(req: IncomingMessage): Promise<string> {
   return new Promise((resolvePromise, rejectPromise) => {
@@ -64,6 +65,11 @@ export async function startHttpTransport(server: McpServer, port: number, apiKey
   if (!apiKey) {
     console.error("WARNING: HTTP transport running without authentication. Do not expose to public network.");
   }
+
+  // The SDK never answers a cancelled request, so a batch holding a call and its own
+  // cancellation would leave handleRequest() pending and `server` connected forever.
+  // MCP lets receivers ignore cancellations, so finish the call and answer it.
+  server.server.setNotificationHandler(CancelledNotificationSchema, () => {});
 
   const httpServer = createServer((req: IncomingMessage, res: ServerResponse) => {
     if (req.url !== "/mcp") {

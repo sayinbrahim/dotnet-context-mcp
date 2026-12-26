@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+- **HTTP transport lock-up**: a JSON-RPC batch containing a call and its own `notifications/cancelled` was never answered and made every later request fail with HTTP 500 until restart. Cancellations are now ignored over HTTP and the call is answered normally.
+
 ## v0.4.0-alpha.4 (2026-09-06)
 
 ### Added
