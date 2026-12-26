@@ -32,6 +32,9 @@ public static class MigrationSafetyAnalyzer
         ["SqlInjection"] = "EFMS007",
         ["MissingIndexOnForeignKey"] = "EFMS008",
         ["PotentiallyLossyTypeConversion"] = "EFMS009",
+        ["DropColumn"] = "EFMS010",
+        ["DropTable"] = "EFMS011",
+        ["DestructiveSql"] = "EFMS012",
     };
 
     public static readonly IReadOnlyList<IMigrationAnalyzer> AllAnalyzers = new IMigrationAnalyzer[]
@@ -45,6 +48,7 @@ public static class MigrationSafetyAnalyzer
         new SqlInjectionAnalyzer(),
         new MissingIndexOnForeignKeyAnalyzer(),
         new PotentiallyLossyTypeConversionAnalyzer(),
+        new DestructiveOperationAnalyzer(),
     };
 
     public static List<SafetyIssueOutput> Analyze(

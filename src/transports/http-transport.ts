@@ -48,10 +48,9 @@ async function writeWebResponse(webResponse: Response, res: ServerResponse): Pro
 }
 
 /**
- * Starts a stateless HTTP transport for the given MCP server, exposing a single
- * POST /mcp JSON-RPC endpoint. Stateless per the MCP 2026-07-28 spec: no session
- * ID is issued or tracked, so one WebStandardStreamableHTTPServerTransport instance
- * is shared across all requests.
+ * Starts a stateless HTTP transport exposing a single POST /mcp JSON-RPC endpoint.
+ * Stateless per the MCP 2026-07-28 spec: no session ID is issued or tracked, and each
+ * request gets its own McpServer and transport, so concurrent requests are independent.
  *
  * Uses the SDK's Web-standard transport (Request/Response) directly rather than the
  * Node-adapter (`StreamableHTTPServerTransport`, which wraps `@hono/node-server`) because
@@ -61,15 +60,10 @@ async function writeWebResponse(webResponse: Response, res: ServerResponse): Pro
  * with no trace anywhere. Talking to the Web-standard transport directly also matches
  * what a future Cloudflare Workers deployment would use.
  */
-export async function startHttpTransport(server: McpServer, port: number, apiKey?: string): Promise<void> {
+export async function startHttpTransport(createMcpServer: () => McpServer, port: number, apiKey?: string): Promise<void> {
   if (!apiKey) {
     console.error("WARNING: HTTP transport running without authentication. Do not expose to public network.");
   }
-
-  // The SDK never answers a cancelled request, so a batch holding a call and its own
-  // cancellation would leave handleRequest() pending and `server` connected forever.
-  // MCP lets receivers ignore cancellations, so finish the call and answer it.
-  server.server.setNotificationHandler(CancelledNotificationSchema, () => {});
 
   const httpServer = createServer((req: IncomingMessage, res: ServerResponse) => {
     if (req.url !== "/mcp") {
@@ -98,13 +92,6 @@ export async function startHttpTransport(server: McpServer, port: number, apiKey
       return;
     }
 
-    // Stateless mode: a WebStandardStreamableHTTPServerTransport instance can only
-    // handle a single request (the SDK throws on reuse), so a fresh transport is
-    // connected to the shared `server` per request and closed once the response is
-    // written. This serializes HTTP requests through the one McpServer instance
-    // (Protocol.connect() rejects a second concurrent transport) — acceptable for
-    // this local prototype, but a known limitation to revisit before real concurrent
-    // load (e.g. a Server/transport pool, one per in-flight request).
     readRawBody(req)
       .then(async (rawBody) => {
         const transport = new WebStandardStreamableHTTPServerTransport({
@@ -115,6 +102,11 @@ export async function startHttpTransport(server: McpServer, port: number, apiKey
           console.error("[http-transport] transport error:", err);
         };
 
+        const server = createMcpServer();
+        // The SDK never answers a cancelled request, so a batch holding a call and its own
+        // cancellation would leave handleRequest() pending forever.
+        // MCP lets receivers ignore cancellations, so finish the call and answer it.
+        server.server.setNotificationHandler(CancelledNotificationSchema, () => {});
         await server.connect(transport);
         try {
           const webRequest = toWebRequest(req, rawBody);

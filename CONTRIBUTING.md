@@ -6,7 +6,7 @@ Thank you for your interest!
 
 Prerequisites:
 - Node.js 18+
-- .NET 8 SDK
+- .NET 10 SDK
 - Git
 
 ```bash
@@ -18,6 +18,12 @@ dotnet build cli/DotnetContextMcp.Cli/
 ```
 
 ## Testing locally
+
+### Automated tests
+
+```bash
+npm test
+```
 
 ### Via MCP Inspector
 
@@ -40,7 +46,7 @@ Restart Claude Code session, then call tools.
 ## Code style
 
 - **TypeScript**: ES modules, strict mode, no `any`
-- **C#**: .NET 8 conventions, file-scoped namespaces, records for DTOs
+- **C#**: .NET 10 conventions, file-scoped namespaces, records for DTOs
 - **Imports**: TypeScript imports use `.js` extension (ES module requirement)
 - **stderr/stdout**: CLI logs go to stderr, JSON output goes to stdout (critical for subprocess use)
 

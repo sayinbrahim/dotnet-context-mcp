@@ -20,7 +20,7 @@ RUN npm run build
 FROM node:22-slim AS runtime
 WORKDIR /app
 
-# The published CLI is a self-contained, glibc-linked net8.0 app (needs ICU +
+# The published CLI is a self-contained, glibc-linked net10.0 app (needs ICU +
 # OpenSSL + ca-certificates). It will NOT run on musl-based images (Alpine).
 RUN apt-get update \
     && apt-get install -y --no-install-recommends libicu72 ca-certificates \

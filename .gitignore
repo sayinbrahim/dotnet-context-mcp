@@ -49,6 +49,8 @@ build/cli/
 # .NET build outputs
 cli/**/bin/
 cli/**/obj/
+test/fixtures/**/bin/
+test/fixtures/**/obj/
 
 # Dependency directories
 node_modules/
