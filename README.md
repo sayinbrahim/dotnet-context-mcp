@@ -226,7 +226,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 2 # The action compares the pull request with its base branch.
-      - uses: sayinbrahim/dotnet-context-mcp@v0.4.0-alpha.7
+      - uses: sayinbrahim/dotnet-context-mcp@v0.4.0-alpha.8
         with:
           fail-on: error # or warning, or never
 ```
