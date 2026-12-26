@@ -641,7 +641,7 @@ runCustomAnalyzersCommand.SetHandler(async (string solutionPath) =>
     }
 }, solutionArgForCustomAnalyzers);
 
-var analyzeMigrationSafetyCommand = new Command("analyze-migration-safety", "Run EF Core migration safety analyzers (EFMS001-012) against a single migration file");
+var analyzeMigrationSafetyCommand = new Command("analyze-migration-safety", "Run EF Core migration safety analyzers (EFMS001-014) against a single migration file");
 var migrationFileOption = new Option<string>("--migration-file", "Path to the migration .cs file to analyze") { IsRequired = true };
 var includeWarningsOption = new Option<bool>("--include-warnings", () => true, "Include warning-severity issues in the output");
 var includeInfoOption = new Option<bool>("--include-info", () => false, "Include info-severity issues in the output");
@@ -705,7 +705,7 @@ analyzeMigrationSafetyCommand.SetHandler(async (string migrationFile, bool inclu
     }
 }, migrationFileOption, includeWarningsOption, includeInfoOption);
 
-var getSolutionSafetyReportCommand = new Command("get-solution-safety-report", "Aggregate EF Core migration safety analysis (EFMS001-012) across every migration in a solution");
+var getSolutionSafetyReportCommand = new Command("get-solution-safety-report", "Aggregate EF Core migration safety analysis (EFMS001-014) across every migration in a solution");
 var solutionPathOptionForSafety = new Option<string>("--solution-path", "Path to .sln or .slnx file") { IsRequired = true };
 getSolutionSafetyReportCommand.AddOption(solutionPathOptionForSafety);
 getSolutionSafetyReportCommand.SetHandler(async (string solutionPath) =>

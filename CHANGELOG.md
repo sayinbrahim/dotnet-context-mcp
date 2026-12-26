@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- **Two downtime rules**, both warnings: EFMS013 (an index build that blocks writes) and EFMS014 (a constraint that checks every row under a lock). They cover EF Core calls and raw SQL, and skip tables the same migration creates. SQLite is exempt from both, and MySQL from EFMS013.
+
+### Changed
+- **EFMS006 now warns** about renamed columns and tables, which break code still using the old name, and also finds them in raw SQL. It was informational, so it was hidden by default. Renamed indexes and sequences stay informational.
+- Safety scores go down for solutions with these operations.
+
+### Fixed
+- EFMS012 no longer reports a migration that drops its own temporary table.
+
 ## v0.4.0-alpha.7 (2026-12-26)
 
 ### Added

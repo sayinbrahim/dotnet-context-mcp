@@ -35,6 +35,8 @@ public static class MigrationSafetyAnalyzer
         ["DropColumn"] = "EFMS010",
         ["DropTable"] = "EFMS011",
         ["DestructiveSql"] = "EFMS012",
+        ["BlockingIndex"] = "EFMS013",
+        ["BlockingConstraint"] = "EFMS014",
     };
 
     public static readonly IReadOnlyList<IMigrationAnalyzer> AllAnalyzers = new IMigrationAnalyzer[]
@@ -44,11 +46,11 @@ public static class MigrationSafetyAnalyzer
         new NoDataLossAnalyzer(),
         new EmptyDownMethodAnalyzer(),
         new AlterColumnTruncationAnalyzer(),
-        new RenameOperationAnalyzer(),
         new SqlInjectionAnalyzer(),
         new MissingIndexOnForeignKeyAnalyzer(),
         new PotentiallyLossyTypeConversionAnalyzer(),
         new DestructiveOperationAnalyzer(),
+        new DowntimeAnalyzer(),
     };
 
     public static List<SafetyIssueOutput> Analyze(
