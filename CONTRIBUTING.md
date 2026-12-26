@@ -25,6 +25,13 @@ dotnet build cli/DotnetContextMcp.Cli/
 npm test
 ```
 
+The GitHub Action has its own tests, which need a built CLI:
+
+```bash
+npm run build:cli
+npm run test:action
+```
+
 ### Via MCP Inspector
 
 ```bash

@@ -1,0 +1,27 @@
+name: EF Core Migration Safety
+description: Flags risky EF Core migrations in a pull request, such as dropped columns, dropped tables and destructive SQL. Needs no database or .NET SDK.
+branding:
+  icon: shield
+  color: purple
+
+inputs:
+  fail-on:
+    description: Lowest severity that fails the job (error, warning or never).
+    default: error
+
+runs:
+  using: composite
+  steps:
+    - name: Install dotnet-context-mcp
+      shell: bash
+      run: |
+        version=$(node -p 'require(process.env.GITHUB_ACTION_PATH + "/package.json").version')
+        npm install --prefix "$RUNNER_TEMP/dotnet-context-mcp" --no-audit --no-fund "dotnet-context-mcp@$version"
+
+    - name: Check migrations
+      shell: bash
+      env:
+        FAIL_ON: ${{ inputs.fail-on }}
+      run: |
+        export DOTNET_CONTEXT_MCP_BIN="$RUNNER_TEMP/dotnet-context-mcp/node_modules/dotnet-context-mcp/bin/dotnet-context-mcp.js"
+        node "$GITHUB_ACTION_PATH/scripts/check-migrations.mjs"

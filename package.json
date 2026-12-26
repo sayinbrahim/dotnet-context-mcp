@@ -47,6 +47,7 @@
     "start": "node build/index.js",
     "dev": "tsc && node build/index.js",
     "test": "npm run build && node --test test/http-transport.test.mjs test/cli.test.mjs",
+    "test:action": "node --test test/action.test.mjs",
     "prepublishOnly": "npm run build"
   },
   "engines": {
