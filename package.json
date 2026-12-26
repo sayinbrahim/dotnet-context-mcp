@@ -46,6 +46,7 @@
     "postinstall": "node scripts/download-binary.js",
     "start": "node build/index.js",
     "dev": "tsc && node build/index.js",
+    "test": "npm run build && node --test test/http-transport.test.mjs",
     "prepublishOnly": "npm run build"
   },
   "engines": {
