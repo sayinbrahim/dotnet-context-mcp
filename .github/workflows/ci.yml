@@ -30,3 +30,19 @@ jobs:
       - run: npm ci
 
       - run: npm test
+
+  action:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - uses: ./
+
+      - name: Test against the package the action installed
+        run: |
+          export DOTNET_CONTEXT_MCP_BIN="$RUNNER_TEMP/dotnet-context-mcp/node_modules/dotnet-context-mcp/bin/dotnet-context-mcp.js"
+          npm run test:action

@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- **GitHub Action** that checks the migrations a pull request adds or changes, marks each issue on its line, and fails the job on errors. It needs no database or .NET SDK.
+
 ## v0.4.0-alpha.6 (2026-12-26)
 
 ### Fixed

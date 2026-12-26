@@ -208,6 +208,35 @@ Claude calls `analyze_migration`, inspects the Up/Down operations (CreateTable, 
 
 Claude calls `find_relationships` and returns the navigation graph: cardinality (OneToMany/ManyToOne), the foreign key column, and whether the relationship is required.
 
+## Check migrations in pull requests
+
+The GitHub Action runs the migration safety rules on the migrations a pull request adds or changes. It marks each issue on its line and lists them all in the job summary. It needs no database or .NET SDK.
+
+```yaml
+name: Migration safety
+on: pull_request
+
+permissions:
+  contents: read
+
+jobs:
+  migrations:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2 # The action compares the pull request with its base branch.
+      - uses: sayinbrahim/dotnet-context-mcp@v0.4.0-alpha.7
+        with:
+          fail-on: error # or warning, or never
+```
+
+By default, only errors fail the job: dropped columns, dropped tables, destructive SQL and possible SQL injection. To accept a reviewed migration, let a label turn the failure off. Push a new commit after adding the label, because a re-run keeps the old labels:
+
+```yaml
+          fail-on: ${{ contains(github.event.pull_request.labels.*.name, 'migration-reviewed') && 'never' || 'error' }}
+```
+
 ## Transports
 
 The server supports two transports, selected by CLI flag when launching `build/index.js`. Tool registration is shared — both transports run the same 11 tools, only the connection layer differs.
