@@ -85,8 +85,10 @@ try {
   console.log(`[dotnet-context-mcp] Downloaded ${archiveName}, extracting...`);
 
   // Extract using tar (available on all 4 platforms; Windows 10+ ships it)
+  // Git Bash puts GNU tar first on PATH, and it reads "C:" as a remote host.
+  const tar = platform === "win32" ? join(process.env.SystemRoot, "System32", "tar.exe") : "tar";
   await new Promise((resolveExtract, rejectExtract) => {
-    const tarProc = spawn("tar", ["-xzf", tempArchive, "-C", binaryDir], { stdio: "inherit" });
+    const tarProc = spawn(tar, ["-xzf", tempArchive, "-C", binaryDir], { stdio: "inherit" });
     tarProc.on("close", (code) => {
       if (code === 0) resolveExtract(undefined);
       else rejectExtract(new Error(`tar exited with code ${code}`));

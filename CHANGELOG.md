@@ -1,6 +1,13 @@
 # Changelog
 
+## v0.4.0-alpha.6 (2026-12-26)
+
+### Fixed
+- **Installing from Git Bash on Windows** left the CLI binary unextracted while npm reported success, so solution tools did not work. The install now always uses the `tar` that ships with Windows.
+
 ## v0.4.0-alpha.5 (2026-12-26)
+
+Not published to npm; use alpha.6.
 
 ### Added
 - **`.slnx` solutions** now load, alongside `.sln`.
