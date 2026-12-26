@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.4.0-alpha.5 (2026-12-26)
 
 ### Added
 - **`.slnx` solutions** now load, alongside `.sln`.
