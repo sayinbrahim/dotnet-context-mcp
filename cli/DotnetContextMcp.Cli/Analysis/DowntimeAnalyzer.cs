@@ -30,7 +30,7 @@ public sealed class DowntimeAnalyzer : IMigrationAnalyzer
     private static readonly Regex Rename =
         new(@"\bALTER\s+TABLE\b.*?\bRENAME\b(?!\s+(?:INDEX|KEY|CONSTRAINT)\b)|\bsp_rename\b", Options);
 
-    private static readonly Regex Sqlite = new(@"""INTEGER""|Sqlite:");
+    internal static readonly Regex Sqlite = new(@"""INTEGER""|Sqlite:");
 
     private static readonly Regex RenamesIndex = new(@"\bsp_rename\b.*'INDEX'", Options);
 
