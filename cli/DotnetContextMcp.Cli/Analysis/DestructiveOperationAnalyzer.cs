@@ -1,8 +1,6 @@
 using System.Text.RegularExpressions;
 using EfMigrationSafety.Analyzers;
 using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.CSharp;
-using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace DotnetContextMcp.Cli.Analysis;
 
@@ -12,19 +10,7 @@ public sealed class DestructiveOperationAnalyzer : IMigrationAnalyzer
     public string Name => "DestructiveOperation";
     public string Description => "Detects DropColumn, DropTable and data-destroying raw SQL inside Up().";
 
-    // shortcut: regex matching misses dynamic SQL and SQL held in constants or files; move to a real SQL parser if that matters.
     private const RegexOptions Options = RegexOptions.IgnoreCase | RegexOptions.Multiline | RegexOptions.CultureInvariant;
-
-    private static readonly Regex LiteralsAndComments =
-        new(@"'(?:[^']|'')*'|--[^\n]*|/\*.*?\*/", RegexOptions.Singleline);
-
-    private static readonly Regex Routine =
-        new(@"\b(?:CREATE|ALTER)\s+(?:OR\s+(?:ALTER|REPLACE)\s+)?(?:PROC|PROCEDURE|FUNCTION|TRIGGER)\b", Options);
-
-    private static readonly Regex Batch = new(@"^\s*GO\s*$", Options);
-
-    private static readonly Regex Statement =
-        new(@";|(?=^\s*(?:DELETE|TRUNCATE|DROP|UPDATE|INSERT|ALTER|CREATE|SELECT)\b)", Options);
 
     // Atomic groups (?>...) stop the whitespace from backtracking past the #temp-table check.
     private static readonly Regex Drop = new(
@@ -37,33 +23,25 @@ public sealed class DestructiveOperationAnalyzer : IMigrationAnalyzer
 
     public IEnumerable<SafetyIssue> Analyze(SyntaxNode root, string filePath)
     {
-        var calls = root.DescendantNodes()
-            .OfType<MethodDeclarationSyntax>()
-            .Where(m => m.Identifier.Text == "Up")
-            .SelectMany(m => m.DescendantNodes().OfType<InvocationExpressionSyntax>());
-
-        foreach (var call in calls)
+        foreach (var (name, call) in MigrationSyntax.UpMethods(root).SelectMany(MigrationSyntax.Calls))
         {
-            if (call.Expression is not MemberAccessExpressionSyntax member)
-                continue;
+            var line = MigrationSyntax.Line(call);
 
-            var line = call.GetLocation().GetLineSpan().StartLinePosition.Line + 1;
-
-            switch (member.Name.Identifier.Text)
+            switch (name)
             {
                 case "DropColumn":
                     yield return new SafetyIssue("DropColumn", Severity.Error, filePath, line,
-                        $"DropColumn permanently deletes column '{Argument(call, "name", 0)}' on table '{Argument(call, "table", 1)}' and its data.",
+                        $"DropColumn permanently deletes column '{MigrationSyntax.Argument(call, "name", 0)}' on table '{MigrationSyntax.Argument(call, "table", 1)}' and its data.",
                         "Stop reading and writing the column first, back up the data, then drop it in a later release.");
                     break;
 
                 case "DropTable":
                     yield return new SafetyIssue("DropTable", Severity.Error, filePath, line,
-                        $"DropTable permanently deletes table '{Argument(call, "name", 0)}' and all of its rows.",
+                        $"DropTable permanently deletes table '{MigrationSyntax.Argument(call, "name", 0)}' and all of its rows.",
                         "Confirm nothing uses the table, back up the data, then drop it in a later release.");
                     break;
 
-                case "Sql" when IsDestructive(Argument(call, "sql", 0)):
+                case "Sql" when IsDestructive(MigrationSyntax.Argument(call, "sql", 0)):
                     yield return new SafetyIssue("DestructiveSql", Severity.Error, filePath, line,
                         "Raw SQL deletes data: DROP, TRUNCATE, or DELETE without a WHERE clause.",
                         "Back up the data first, and restrict DELETE with a WHERE clause.");
@@ -73,26 +51,5 @@ public sealed class DestructiveOperationAnalyzer : IMigrationAnalyzer
     }
 
     private static bool IsDestructive(string sql) =>
-        Batch.Split(LiteralsAndComments.Replace(sql, m => m.Value[0] == '\'' ? "''" : " "))
-            .Where(batch => !Routine.IsMatch(batch)) // defining a routine does not run its body
-            .SelectMany(batch => Statement.Split(batch))
-            .Any(s => Drop.IsMatch(s) || (Delete.IsMatch(s) && !RowFilter.IsMatch(s)));
-
-    private static string Argument(InvocationExpressionSyntax call, string name, int position)
-    {
-        var args = call.ArgumentList.Arguments;
-        var arg = args.FirstOrDefault(a => a.NameColon?.Name.Identifier.Text == name)
-            ?? (args.Count > position && args[position].NameColon is null ? args[position] : null);
-        return Text(arg?.Expression);
-    }
-
-    private static string Text(ExpressionSyntax? expression) => expression switch
-    {
-        LiteralExpressionSyntax literal => literal.Token.ValueText,
-        ParenthesizedExpressionSyntax parenthesized => Text(parenthesized.Expression),
-        BinaryExpressionSyntax binary when binary.IsKind(SyntaxKind.AddExpression) => Text(binary.Left) + Text(binary.Right),
-        InterpolatedStringExpressionSyntax interpolated => string.Concat(interpolated.Contents.Select(c =>
-            c is InterpolatedStringTextSyntax text ? text.TextToken.ValueText : "?")),
-        _ => "?",
-    };
+        MigrationSyntax.Statements(sql).Any(s => Drop.IsMatch(s) || (Delete.IsMatch(s) && !RowFilter.IsMatch(s)));
 }
